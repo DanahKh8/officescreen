@@ -1,0 +1,17 @@
+/* TV app start page: the hosted website fills the whole screen */
+html, body {
+    margin: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background-color: #000000;
+}
+
+#site {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    border: 0;
+}

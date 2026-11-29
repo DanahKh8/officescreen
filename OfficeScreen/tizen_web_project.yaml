@@ -30,6 +30,7 @@ trust_anchor: []
 files:
   - icon.png
   - index.html
+  - wrapper.css
   - wrapper.js
 
 # list of files to exclude based on the matched patterns

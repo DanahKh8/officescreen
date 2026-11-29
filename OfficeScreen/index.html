@@ -4,29 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=1920, height=1080, user-scalable=no">
     <title>Sadu Capital Live</title>
-    <style>
-        html, body {
-            margin: 0;
-            width: 1920px;
-            height: 1080px;
-            overflow: hidden;
-            background-color: #000000;
-        }
-        /* The GitHub website, shown full screen */
-        #site {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            border: 0;
-        }
-    </style>
+    <!-- Styles must be in a separate file: Tizen blocks inline <style> by default -->
+    <link rel="stylesheet" href="wrapper.css">
 </head>
 <body>
     <!-- TV app start page: shows the hosted website and does the TV-only jobs
          (open YouTube app, close app) that the website asks for. See wrapper.js. -->
-    <iframe id="site" allow="autoplay; encrypted-media; fullscreen"></iframe>
+    <iframe id="site" width="1920" height="1080" frameborder="0"
+            allow="autoplay; encrypted-media; fullscreen"></iframe>
     <script src="wrapper.js"></script>
 </body>
 </html>
