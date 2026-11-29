@@ -6,6 +6,8 @@
     <!-- Send our site origin to YouTube (fixes error 153) -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Sadu Capital – Live</title>
+    <!-- Lato, the same font as sadu-capital.replit.app (falls back to Arial if offline) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap">
     <!-- Always load the newest style.css and main.js (the "?v=" number stops the TV
          from using an old cached copy that doesn't match this page) -->
     <script>
@@ -15,9 +17,16 @@
 </head>
 <body>
 
+    <!-- MOVING PHOTO BELT (same style as the company website).
+         Sits behind every screen; main.js fills it with images/belt-01.jpg … -->
+    <div id="belt"><div id="belt-track"></div></div>
+    <div id="belt-shade"></div>
+
     <!-- HOME SCREEN: logo + two buttons (use left/right on the remote) -->
     <section id="home" class="screen">
-        <div class="logo-wrap"><img id="logo" alt="Company logo"></div>
+        <img id="logo" alt="Sadu Capital">
+        <!-- Sadu triangle pattern, as on the website -->
+        <div class="sadu-pattern"></div>
         <div class="btn-row">
             <button id="watch-btn" class="big-btn">
                 <span class="live-dot"></span><span>Watch Live</span>
@@ -40,7 +49,7 @@
     <section id="saver" class="screen" hidden>
         <div id="saver-group">
             <div class="saver-row">
-                <div class="saver-logo-wrap"><img id="saver-logo" alt=""></div>
+                <img id="saver-logo" alt="">
                 <div class="saver-clock">
                     <div class="clock-time"></div>
                     <div class="clock-date"></div>

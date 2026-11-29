@@ -7,7 +7,11 @@
  *  (The casting instructions text itself is in index.html.)
  * ===================================================================== */
 var CONFIG = {
-    LOGO_FILE: 'logo.png',                                   // file next to index.html
+    LOGO_FILE: 'images/logo-white.png',                      // white logo, see-through background
+
+    // Moving photo belt behind the screens: images/belt-01.jpg … belt-NN.jpg
+    BELT_PHOTOS: 12,           // how many belt-XX.jpg files there are
+    BELT_SECONDS: 80,          // time for one full loop (bigger = slower)
     LIVE_URL: 'https://www.youtube.com/live/27TJ45U-HJ8',    // any YouTube video / live link
 
     // Only used if LIVE_URL is a channel's "/live" page (no video ID in it).
@@ -130,6 +134,7 @@ function showScreen(name) {
     state.screen = name;
     lastActivity = Date.now();   // idle countdown restarts on every screen change
     SCREENS.forEach(function (s) { $(s).hidden = s !== name; });
+    document.body.className = 'on-' + name;   // style.css dims the photo belt per screen
 
     if (name === 'home') { $(state.homeFocus).focus(); }
     if (name === 'error') { $('retry-btn').focus(); }
@@ -582,6 +587,21 @@ function checkIdle() {
     }
 }
 
+/* ---------- Moving photo belt ---------- */
+// The photos are added twice in a row; sliding the strip by exactly half
+// its width and starting again makes an endless, seamless loop.
+function buildBelt() {
+    var track = $('belt-track');
+    var html = '';
+    for (var copy = 0; copy < 2; copy++) {
+        for (var i = 1; i <= CONFIG.BELT_PHOTOS; i++) {
+            html += '<img src="images/belt-' + (i < 10 ? '0' : '') + i + '.jpg" alt="">';
+        }
+    }
+    track.innerHTML = html;
+    track.style.animationDuration = CONFIG.BELT_SECONDS + 's';
+}
+
 function showScreensaver() {
     showScreen('saver');
     var group = $('saver-group');
@@ -661,6 +681,7 @@ function stopTimer(name) {
 window.onload = function () {
     $('logo').src = CONFIG.LOGO_FILE;
     $('saver-logo').src = CONFIG.LOGO_FILE;
+    buildBelt();
 
     // Clock ticks every second; idle check every 5 seconds
     updateClocks();
