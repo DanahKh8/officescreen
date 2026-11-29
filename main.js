@@ -14,9 +14,9 @@ var CONFIG = {
     // Put the channel ID here (starts with "UC...").
     CHANNEL_ID: '',
 
-    // true  = open the stream in the TV's YouTube app (Skip Ad works with the remote,
-    //         no ads if that app is signed in with Premium). Falls back to the
-    //         embedded player if the YouTube app can't be opened.
+    // true  = Watch Live opens the stream in the TV's YouTube app only (Skip Ad
+    //         works with the remote, no ads with Premium). If the app can't be
+    //         opened, an error screen with "Try again" is shown – no embed.
     // false = play inside this page (embedded player).
     USE_NATIVE_YOUTUBE_APP: true,
 
@@ -46,7 +46,9 @@ var KEY = {
 };
 
 var YT_ORIGIN = 'https://www.youtube.com';
-var SAMSUNG_YOUTUBE_APP_ID = '111299001912';   // YouTube app on Samsung Tizen TVs
+// YouTube app IDs on Samsung TVs, tried in this order.
+// The first two are what this TV (2022, Tizen 6.5) has installed; the last is for older TVs.
+var SAMSUNG_YOUTUBE_APP_IDS = ['9Ur5IzDKqV.TizenYouTube', 'com.samsung.tv.cobalt-yt', '111299001912'];
 
 /* ---------- App state ---------- */
 var state = {
@@ -172,7 +174,10 @@ function openStream() {
     }
 
     if (CONFIG.USE_NATIVE_YOUTUBE_APP) {
-        launchNativeYouTubeApp(startEmbed);   // falls back to the embed on failure
+        // YouTube app only – no embedded player if it fails
+        launchNativeYouTubeApp(function (reason) {
+            showError('Couldn\'t open the YouTube app', reason);
+        });
     } else {
         startEmbed();
     }
@@ -297,28 +302,53 @@ function onPlayerError(code) {
 
 
 /* =====================================================================
- *  4. OPTIONAL FALLBACK: open the native Samsung YouTube app
+ *  4. Open the live stream in the TV's own YouTube app
  *  ---------------------------------------------------------------------
- *  Turned on with CONFIG.USE_NATIVE_YOUTUBE_APP = true.
- *  If the YouTube app can't be launched, onFail() runs (= the embed).
+ *  Used when CONFIG.USE_NATIVE_YOUTUBE_APP = true.
+ *  Tries each ID in SAMSUNG_YOUTUBE_APP_IDS; if none opens,
+ *  onFail(reason) runs (shows the error screen).
  * ===================================================================== */
 function launchNativeYouTubeApp(onFail) {
     var videoId = extractVideoId(CONFIG.LIVE_URL);
-    if (!videoId || typeof tizen === 'undefined') { onFail(); return; }
+    if (!videoId) {
+        onFail('LIVE_URL in main.js has no video ID.');
+        return;
+    }
+    if (typeof tizen === 'undefined' || !tizen.application) {
+        onFail('This page is not running inside the TV app.');
+        return;
+    }
 
+    // Tell YouTube which video to open
+    var appControl;
     try {
         var payload = new tizen.ApplicationControlData('PAYLOAD',
             [JSON.stringify({ values: 'v=' + videoId })]);
-        var appControl = new tizen.ApplicationControl(
+        appControl = new tizen.ApplicationControl(
             'http://tizen.org/appcontrol/operation/view', null, null, null, [payload]);
-
-        tizen.application.launchAppControl(appControl, SAMSUNG_YOUTUBE_APP_ID,
-            function () { console.log('YouTube app launched'); },
-            function (err) { console.log('YouTube app failed: ' + err.message); onFail(); });
     } catch (err) {
-        console.log('YouTube app not available: ' + err.message);
-        onFail();
+        onFail('TV error: ' + err.message);
+        return;
     }
+
+    // Try the app IDs one by one until one opens
+    var errors = [];
+    function tryApp(i) {
+        if (i >= SAMSUNG_YOUTUBE_APP_IDS.length) {
+            onFail('Is the YouTube app installed? (' + errors.join('; ') + ')');
+            return;
+        }
+        var appId = SAMSUNG_YOUTUBE_APP_IDS[i];
+        try {
+            tizen.application.launchAppControl(appControl, appId,
+                function () { console.log('YouTube app opened: ' + appId); },
+                function (err) { errors.push(appId + ': ' + err.message); tryApp(i + 1); });
+        } catch (err) {
+            errors.push(appId + ': ' + err.message);
+            tryApp(i + 1);
+        }
+    }
+    tryApp(0);
 }
 
 
