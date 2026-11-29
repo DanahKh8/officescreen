@@ -1,0 +1,9 @@
+# Tizen build output (rebuilt by "tz build" / "tz pack")
+OfficeScreen/Debug/
+OfficeScreen/Release/
+*.wgt
+.sign/
+.buildResult/
+
+# Never commit signing certificates
+*.p12

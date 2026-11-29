@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://sadu.capital/OfficeScreen" version="1.1.0" viewmodes="maximized">
+   <name>Sadu Capital Live</name>
+   <description>Sadu Capital office screen: company logo and one-click YouTube live stream.</description>
+   <icon src="icon.png"></icon>
+
+   <!-- The app opens the hosted website. CHANGE THIS URL if your site address differs,
+        then repackage and reinstall.
+        Office Wi-Fi shown on the casting screen (kept here, not on the public site):
+          wifi=     network name   (spaces written as %20)
+          wifipass= password
+        Note: "&" between them must be written as &amp; in this file. -->
+   <content src="https://danahkh8.github.io/officescreen/?wifi=Sadu%20Capital%202&amp;wifipass=Sadu062023"></content>
+
+   <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"></feature>
+
+   <!-- Allow loading the site, YouTube and anything else over the internet -->
+   <access origin="*" subdomains="true"></access>
+   <tizen:allow-navigation>*</tizen:allow-navigation>
+
+   <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"></tizen:setting>
+
+   <!-- App ID and package ID: keep these unchanged once installed -->
+   <tizen:application id="prxwXrDMtu.OfficeScreen" package="prxwXrDMtu" required_version="2.3"></tizen:application>
+
+   <tizen:privilege name="http://tizen.org/privilege/internet"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/application.launch"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"></tizen:privilege>
+
+   <tizen:profile name="tv-samsung"></tizen:profile>
+</widget>

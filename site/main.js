@@ -1,0 +1,474 @@
+/* =====================================================================
+ *  OfficeScreen – Sadu Capital office screen (hosted website version)
+ *  ---------------------------------------------------------------------
+ *  EDIT THIS SECTION to change the logo, live stream or TV name.
+ *  After editing, just re-upload the site. The TV app does NOT need
+ *  to be reinstalled – it loads this page from the internet.
+ *  (The casting instructions text itself is in index.html.)
+ * ===================================================================== */
+var CONFIG = {
+    LOGO_FILE: 'logo.png',                                   // file next to index.html
+    LIVE_URL: 'https://www.youtube.com/live/27TJ45U-HJ8',    // any YouTube video / live link
+
+    // Only used if LIVE_URL is a channel's "/live" page (no video ID in it).
+    // Put the channel ID here (starts with "UC...").
+    CHANNEL_ID: '',
+
+    // OPTIONAL: true = try the Samsung YouTube app first, embed if that fails.
+    USE_NATIVE_YOUTUBE_APP: false,
+
+    // TV name people should pick when casting. Find it on the TV under
+    // Settings > General > System Manager > Device Name. Leave '' for generic text.
+    CAST_TV_NAME: '',
+
+    RETRY_SECONDS: 30,          // auto-retry delay on the error screen
+    LOAD_TIMEOUT_SECONDS: 25,   // give up loading after this long
+    AUTOPLAY_CHECK_SECONDS: 8   // if not playing by then, retry muted
+};
+/* ===================== end of config section ======================== */
+
+
+/* ---------- Remote control key codes (Samsung TV) ---------- */
+var KEY = {
+    ENTER: 13,
+    BACK: 10009,
+    BACKSPACE: 8,        // for testing in a PC browser
+    ESCAPE: 27,          // for testing in a PC browser
+    PLAY: 415,
+    PLAY_PAUSE: 10252,
+    LEFT: 37,
+    UP: 38,
+    RIGHT: 39,
+    DOWN: 40
+};
+
+var YT_ORIGIN = 'https://www.youtube.com';
+var SAMSUNG_YOUTUBE_APP_ID = '111299001912';   // YouTube app on Samsung Tizen TVs
+
+/* ---------- App state ---------- */
+var state = {
+    screen: 'home',       // 'home' | 'player' | 'error' | 'cast'
+    homeFocus: 'watch-btn', // which home button is selected
+    iframe: null,
+    ready: false,         // YouTube player said "onReady"
+    playing: false,
+    timers: {}            // all running timers, so we can stop them
+};
+
+function $(id) { return document.getElementById(id); }
+
+
+/* =====================================================================
+ *  1. Work out what to play from LIVE_URL
+ * ===================================================================== */
+
+// Returns the 11-character video ID, or null if the link has none.
+function extractVideoId(url) {
+    var patterns = [
+        /youtu\.be\/([A-Za-z0-9_-]{11})/,          // youtu.be/ID
+        /[?&]v=([A-Za-z0-9_-]{11})/,               // watch?v=ID
+        /\/live\/([A-Za-z0-9_-]{11})(?:[?&#/]|$)/, // /live/ID
+        /\/embed\/([A-Za-z0-9_-]{11})/,            // /embed/ID
+        /\/shorts\/([A-Za-z0-9_-]{11})/            // /shorts/ID
+    ];
+    for (var i = 0; i < patterns.length; i++) {
+        var m = url.match(patterns[i]);
+        if (m) { return m[1]; }
+    }
+    return null;
+}
+
+// Returns a channel ID from a ".../channel/UC.../live" link, or CONFIG.CHANNEL_ID.
+function extractChannelId(url) {
+    var m = url.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/);
+    return m ? m[1] : (CONFIG.CHANNEL_ID || null);
+}
+
+// Builds the YouTube embed address (video-based, or channel-based as a fallback).
+function buildEmbedUrl() {
+    // "origin" tells YouTube which website embeds the player (needed to avoid error 153)
+    var params = 'autoplay=1&controls=0&rel=0&playsinline=1&modestbranding=1' +
+                 '&iv_load_policy=3&disablekb=1&enablejsapi=1' +
+                 '&origin=' + encodeURIComponent(location.origin) +
+                 // page address WITHOUT the ?wifi=... part, so the password never goes to YouTube
+                 '&widget_referrer=' + encodeURIComponent(location.origin + location.pathname);
+
+    var videoId = extractVideoId(CONFIG.LIVE_URL);
+    if (videoId) {
+        return YT_ORIGIN + '/embed/' + videoId + '?' + params;
+    }
+    var channelId = extractChannelId(CONFIG.LIVE_URL);
+    if (channelId) {
+        return YT_ORIGIN + '/embed/live_stream?channel=' + channelId + '&' + params;
+    }
+    return null;
+}
+
+
+/* =====================================================================
+ *  2. Screens
+ * ===================================================================== */
+
+var SCREENS = ['home', 'player', 'error', 'cast'];
+
+function showScreen(name) {
+    state.screen = name;
+    SCREENS.forEach(function (s) { $(s).hidden = s !== name; });
+
+    if (name === 'home') { $(state.homeFocus).focus(); }
+    if (name === 'error') { $('retry-btn').focus(); }
+    if (name === 'cast') { $('cast-back-btn').focus(); }
+    if (name === 'player') { keepFocusInApp(); }
+}
+
+// Back to the logo screen. focusId = which button to select there.
+function goHome(focusId) {
+    stopPlayer();
+    stopTimer('retry');
+    if (focusId) { state.homeFocus = focusId; }
+    showScreen('home');
+}
+
+// Home screen: move the selection between the two buttons.
+function selectHomeButton(id) {
+    state.homeFocus = id;
+    $(id).focus();
+}
+
+// Wi-Fi details for the casting screen. They are NOT written in this public
+// site: the TV app adds them to the page address (?wifi=NAME&wifipass=PASSWORD)
+// in its config.xml. Without them the generic Wi-Fi sentence is shown.
+function showWifiDetails() {
+    var params = new URLSearchParams(location.search);
+    var name = params.get('wifi');
+    if (!name) { return; }
+    $('wifi-name').textContent = name;
+    $('wifi-pass').textContent = params.get('wifipass') || '(no password)';
+    $('wifi-box').hidden = false;
+    $('cast-subtitle').hidden = true;
+}
+
+// Casting instructions screen.
+function openCastScreen() {
+    state.homeFocus = 'cast-btn';
+    showScreen('cast');
+}
+
+
+/* =====================================================================
+ *  3. Playing the stream (YouTube embed)
+ * ===================================================================== */
+
+// Called when the user presses "Watch Live" (or "Try again").
+function openStream() {
+    stopTimer('retry');
+
+    if (!navigator.onLine) {
+        showError('No internet connection', 'The TV is not connected to the internet.');
+        return;
+    }
+
+    if (CONFIG.USE_NATIVE_YOUTUBE_APP) {
+        launchNativeYouTubeApp(startEmbed);   // falls back to the embed on failure
+    } else {
+        startEmbed();
+    }
+}
+
+function startEmbed() {
+    var src = buildEmbedUrl();
+    if (!src) {
+        showError('Live link not recognised',
+            'Set a video link or CHANNEL_ID in the config section of main.js.');
+        return;
+    }
+
+    stopPlayer();
+    state.ready = false;
+    state.playing = false;
+    $('loading').hidden = false;
+    showScreen('player');
+
+    var iframe = document.createElement('iframe');
+    iframe.src = src;
+    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('tabindex', '-1');   // the remote should never focus it
+    iframe.setAttribute('frameborder', '0');
+    iframe.onload = startListening;
+    $('player-frame').appendChild(iframe);
+    state.iframe = iframe;
+
+    // If YouTube never answers, show the error screen
+    startTimer('load', function () {
+        if (!state.ready) {
+            showError('The live stream couldn\'t be loaded',
+                'YouTube did not respond. Check the internet connection.');
+        }
+    }, CONFIG.LOAD_TIMEOUT_SECONDS * 1000);
+}
+
+// Removes the video and stops all player timers.
+function stopPlayer() {
+    stopTimer('load');
+    stopTimer('listen');
+    stopTimer('autoplay');
+    $('player-frame').innerHTML = '';
+    state.iframe = null;
+    state.ready = false;
+    state.playing = false;
+}
+
+// Sends a message to the YouTube player inside the iframe.
+function sendToPlayer(message) {
+    if (state.iframe && state.iframe.contentWindow) {
+        state.iframe.contentWindow.postMessage(JSON.stringify(message), YT_ORIGIN);
+    }
+}
+
+function playerCommand(func, args) {
+    sendToPlayer({ event: 'command', func: func, args: args || [] });
+}
+
+// Ask the YouTube player to send us status updates (repeat until it answers).
+function startListening() {
+    keepFocusInApp();
+    sendToPlayer({ event: 'listening', id: 1, channel: 'widget' });
+    startTimer('listen', function () {
+        if (!state.ready) { startListening(); }
+    }, 500);
+}
+
+// Messages coming back from the YouTube player.
+window.addEventListener('message', function (e) {
+    if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(e.origin)) { return; }
+
+    var data;
+    try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+    if (!data || !data.event) { return; }
+
+    if (data.event === 'onReady' || data.event === 'initialDelivery') {
+        onPlayerReady();
+    }
+    if (data.event === 'onError') {
+        onPlayerError(data.info);
+    }
+    // Player state: 1 = playing
+    var info = data.info || {};
+    var playerState = (data.event === 'onStateChange') ? data.info : info.playerState;
+    if (playerState === 1) {
+        state.playing = true;
+        $('loading').hidden = true;
+    }
+});
+
+function onPlayerReady() {
+    if (state.ready) { return; }
+    state.ready = true;
+    stopTimer('load');
+    stopTimer('listen');
+    playerCommand('playVideo');
+
+    // Some TVs block autoplay with sound. If it hasn't started, play muted.
+    startTimer('autoplay', function () {
+        if (!state.playing) {
+            playerCommand('mute');
+            playerCommand('playVideo');
+        }
+    }, CONFIG.AUTOPLAY_CHECK_SECONDS * 1000);
+}
+
+function onPlayerError(code) {
+    var reasons = {
+        2: 'The video link is invalid.',
+        5: 'The TV could not play this video.',
+        100: 'The live stream was not found, is private, or has ended.',
+        101: 'The stream owner does not allow it to be played in other apps.',
+        150: 'The stream owner does not allow it to be played in other apps.',
+        153: 'YouTube refused the player (missing app origin).'
+    };
+    showError('The live stream couldn\'t be loaded',
+        (reasons[code] || 'YouTube reported an error.') + ' (code ' + code + ')');
+}
+
+
+/* =====================================================================
+ *  4. OPTIONAL FALLBACK: open the native Samsung YouTube app
+ *  ---------------------------------------------------------------------
+ *  Turned on with CONFIG.USE_NATIVE_YOUTUBE_APP = true.
+ *  If the YouTube app can't be launched, onFail() runs (= the embed).
+ * ===================================================================== */
+function launchNativeYouTubeApp(onFail) {
+    var videoId = extractVideoId(CONFIG.LIVE_URL);
+    if (!videoId || typeof tizen === 'undefined') { onFail(); return; }
+
+    try {
+        var payload = new tizen.ApplicationControlData('PAYLOAD',
+            [JSON.stringify({ values: 'v=' + videoId })]);
+        var appControl = new tizen.ApplicationControl(
+            'http://tizen.org/appcontrol/operation/view', null, null, null, [payload]);
+
+        tizen.application.launchAppControl(appControl, SAMSUNG_YOUTUBE_APP_ID,
+            function () { console.log('YouTube app launched'); },
+            function (err) { console.log('YouTube app failed: ' + err.message); onFail(); });
+    } catch (err) {
+        console.log('YouTube app not available: ' + err.message);
+        onFail();
+    }
+}
+
+
+/* =====================================================================
+ *  5. Error screen with auto-retry
+ * ===================================================================== */
+function showError(title, message) {
+    stopPlayer();
+    $('error-title').textContent = title;
+    $('error-message').textContent = message;
+    showScreen('error');
+
+    var secondsLeft = CONFIG.RETRY_SECONDS;
+    var tick = function () {
+        if (state.screen !== 'error') { return; }
+        if (secondsLeft <= 0) { openStream(); return; }
+        $('error-countdown').textContent = 'Trying again in ' + secondsLeft + ' seconds…';
+        secondsLeft--;
+        startTimer('retry', tick, 1000);
+    };
+    tick();
+}
+
+// Internet goes down while watching -> error screen. Comes back -> retry now.
+window.addEventListener('offline', function () {
+    if (state.screen === 'player') {
+        showError('No internet connection', 'The TV lost its internet connection.');
+    }
+});
+window.addEventListener('online', function () {
+    if (state.screen === 'error') { openStream(); }
+});
+
+
+/* =====================================================================
+ *  6. Remote control
+ * ===================================================================== */
+function registerRemoteKeys() {
+    // Back and Enter work without registering; extra keys need tvinputdevice.
+    try {
+        tizen.tvinputdevice.registerKey('MediaPlay');
+        tizen.tvinputdevice.registerKey('MediaPlayPause');
+    } catch (err) {
+        console.log('Key registration skipped: ' + err.message);
+    }
+}
+
+function exitApp() {
+    try {
+        tizen.application.getCurrentApplication().exit();
+    } catch (err) {
+        console.log('Exit only works on the TV.');
+    }
+}
+
+document.addEventListener('keydown', function (e) {
+    switch (e.keyCode) {
+        case KEY.BACK:
+        case KEY.BACKSPACE:
+        case KEY.ESCAPE:
+            e.preventDefault();
+            if (state.screen === 'home') { exitApp(); } else { goHome(); }
+            break;
+
+        case KEY.ENTER:
+            e.preventDefault();   // stops the button from also "clicking"
+            if (state.screen === 'home') {
+                if (state.homeFocus === 'cast-btn') { openCastScreen(); } else { openStream(); }
+            }
+            if (state.screen === 'error') { openStream(); }
+            if (state.screen === 'cast') { goHome('cast-btn'); }
+            break;
+
+        case KEY.PLAY:
+        case KEY.PLAY_PAUSE:
+            e.preventDefault();
+            if (state.screen === 'home' || state.screen === 'error') { openStream(); }
+            break;
+
+        case KEY.LEFT:
+        case KEY.UP:
+            e.preventDefault();
+            if (state.screen === 'home') { selectHomeButton('watch-btn'); }
+            break;
+
+        case KEY.RIGHT:
+        case KEY.DOWN:
+            e.preventDefault();
+            if (state.screen === 'home') { selectHomeButton('cast-btn'); }
+            break;
+    }
+    keepButtonFocused();
+});
+
+// Never leave a screen with nothing selected.
+function keepButtonFocused() {
+    if (state.screen === 'home') { $(state.homeFocus).focus(); }
+    if (state.screen === 'error') { $('retry-btn').focus(); }
+    if (state.screen === 'cast') { $('cast-back-btn').focus(); }
+}
+
+// The YouTube iframe can steal focus; if it does, Back would stop working.
+// Whenever this window loses focus while playing, take it back.
+function keepFocusInApp() {
+    if (state.screen !== 'player') { return; }
+    window.focus();
+    $('focus-keeper').focus();
+}
+window.addEventListener('blur', function () {
+    setTimeout(keepFocusInApp, 0);
+});
+
+// If the app is sent to the background (Home key), stop the stream.
+document.addEventListener('visibilitychange', function () {
+    if (document.hidden && state.screen !== 'home') { goHome(); }
+});
+
+
+/* =====================================================================
+ *  7. Timer helpers (one named timer each, easy to cancel)
+ * ===================================================================== */
+function startTimer(name, fn, ms) {
+    stopTimer(name);
+    state.timers[name] = setTimeout(fn, ms);
+}
+function stopTimer(name) {
+    if (state.timers[name]) {
+        clearTimeout(state.timers[name]);
+        delete state.timers[name];
+    }
+}
+
+
+/* =====================================================================
+ *  8. Start-up
+ * ===================================================================== */
+window.onload = function () {
+    $('logo').src = CONFIG.LOGO_FILE;
+
+    // Put the TV's name into the casting instructions
+    var tvName = CONFIG.CAST_TV_NAME ? '"' + CONFIG.CAST_TV_NAME + '"' : 'this Samsung TV';
+    var nameSpots = document.querySelectorAll('.tv-name');
+    for (var i = 0; i < nameSpots.length; i++) { nameSpots[i].textContent = tvName; }
+
+    showWifiDetails();
+
+    // Mouse clicks (for testing in a PC browser)
+    $('watch-btn').addEventListener('click', openStream);
+    $('cast-btn').addEventListener('click', openCastScreen);
+    $('retry-btn').addEventListener('click', openStream);
+    $('cast-back-btn').addEventListener('click', function () { goHome('cast-btn'); });
+
+    registerRemoteKeys();
+    // Adding #cast to the page address opens the casting screen directly (handy for previews)
+    showScreen(location.hash === '#cast' ? 'cast' : 'home');
+};
