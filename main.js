@@ -24,6 +24,15 @@ var CONFIG = {
     // Settings > General > System Manager > Device Name. Leave '' for generic text.
     CAST_TV_NAME: '',
 
+    // Clock: false = 2:45 PM, true = 14:45
+    CLOCK_24H: false,
+
+    // Screensaver: starts after this many seconds without a key press
+    // (on the logo and casting screens). Any key wakes it up.
+    SCREENSAVER_AFTER_SECONDS: 120,
+    // Lines that fade in and out on the screensaver, one every 10 seconds
+    SCREENSAVER_MESSAGES: ['Sadu Capital', 'Press OK to watch live'],
+
     RETRY_SECONDS: 30,          // auto-retry delay on the error screen
     LOAD_TIMEOUT_SECONDS: 25,   // give up loading after this long
     AUTOPLAY_CHECK_SECONDS: 8   // if not playing by then, retry muted
@@ -114,10 +123,12 @@ function buildEmbedUrl() {
  *  2. Screens
  * ===================================================================== */
 
-var SCREENS = ['home', 'player', 'error', 'cast'];
+var SCREENS = ['home', 'player', 'error', 'cast', 'saver'];
 
 function showScreen(name) {
+    if (state.screen === 'saver' && name !== 'saver') { stopScreensaverTimers(); }
     state.screen = name;
+    lastActivity = Date.now();   // idle countdown restarts on every screen change
     SCREENS.forEach(function (s) { $(s).hidden = s !== name; });
 
     if (name === 'home') { $(state.homeFocus).focus(); }
@@ -466,6 +477,14 @@ function exitApp() {
 // Handles one remote key. Returns true if the key was used.
 // Each key does exactly ONE thing, based on the screen it was pressed on.
 function handleKey(keyCode) {
+    lastActivity = Date.now();
+
+    // Screensaver: any key just wakes up (it doesn't also press a button)
+    if (state.screen === 'saver') {
+        wakeUp();
+        return true;
+    }
+
     var screen = state.screen;
     var used = true;
 
@@ -535,6 +554,93 @@ document.addEventListener('visibilitychange', function () {
 
 
 /* =====================================================================
+ *  6b. Clock and screensaver
+ * ===================================================================== */
+var lastActivity = Date.now();
+var messageIndex = 0;
+
+// Updates every clock on the page (home screen + screensaver).
+function updateClocks() {
+    var now = new Date();
+    var time = now.toLocaleTimeString('en-US', {
+        hour: 'numeric', minute: '2-digit', hour12: !CONFIG.CLOCK_24H
+    });
+    var date = now.toLocaleDateString('en-GB', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+    var times = document.querySelectorAll('.clock-time');
+    var dates = document.querySelectorAll('.clock-date');
+    for (var i = 0; i < times.length; i++) { times[i].textContent = time; }
+    for (var j = 0; j < dates.length; j++) { dates[j].textContent = date; }
+}
+
+// Checked every few seconds: start the screensaver after the idle time.
+function checkIdle() {
+    var idleScreen = state.screen === 'home' || state.screen === 'cast';
+    if (idleScreen && Date.now() - lastActivity > CONFIG.SCREENSAVER_AFTER_SECONDS * 1000) {
+        showScreensaver();
+    }
+}
+
+function showScreensaver() {
+    showScreen('saver');
+    var group = $('saver-group');
+
+    // Start in the middle (no animation), then begin drifting
+    group.style.transition = 'none';
+    moveSaverGroup(true);
+    group.offsetWidth;            // apply the position before turning the animation back on
+    group.style.transition = '';
+    startTimer('drift', driftLoop, 500);
+
+    messageIndex = 0;
+    startTimer('message', messageLoop, 2000);
+}
+
+// Moves the logo + clock to a random spot (or the centre) on screen.
+function moveSaverGroup(centre) {
+    var group = $('saver-group');
+    var maxX = 1920 - group.offsetWidth - 60;
+    var maxY = 1080 - group.offsetHeight - 60;
+    var x = centre ? maxX / 2 + 30 : 60 + Math.random() * maxX;
+    var y = centre ? maxY / 2 + 30 : 60 + Math.random() * maxY;
+    group.style.transform = 'translate(' + Math.round(x) + 'px, ' + Math.round(y) + 'px)';
+}
+
+// A new target every 30 s; the CSS transition makes the move take 30 s.
+function driftLoop() {
+    moveSaverGroup(false);
+    startTimer('drift', driftLoop, 30000);
+}
+
+// Every 10 s: fade the next message in, then out again.
+function messageLoop() {
+    var el = $('saver-message');
+    var messages = CONFIG.SCREENSAVER_MESSAGES;
+    if (messages.length) {
+        el.textContent = messages[messageIndex % messages.length];
+        messageIndex++;
+        el.className = 'show';
+        startTimer('messageHide', function () { el.className = ''; }, 6000);
+    }
+    startTimer('message', messageLoop, 10000);
+}
+
+function stopScreensaverTimers() {
+    stopTimer('drift');
+    stopTimer('message');
+    stopTimer('messageHide');
+    $('saver-message').className = '';
+}
+
+// Any key: back to the logo screen with Watch Live selected.
+function wakeUp() {
+    state.homeFocus = 'watch-btn';
+    showScreen('home');
+}
+
+
+/* =====================================================================
  *  7. Timer helpers (one named timer each, easy to cancel)
  * ===================================================================== */
 function startTimer(name, fn, ms) {
@@ -554,6 +660,12 @@ function stopTimer(name) {
  * ===================================================================== */
 window.onload = function () {
     $('logo').src = CONFIG.LOGO_FILE;
+    $('saver-logo').src = CONFIG.LOGO_FILE;
+
+    // Clock ticks every second; idle check every 5 seconds
+    updateClocks();
+    setInterval(updateClocks, 1000);
+    setInterval(checkIdle, 5000);
 
     // Put the TV's name into the casting instructions
     var tvName = CONFIG.CAST_TV_NAME ? '"' + CONFIG.CAST_TV_NAME + '"' : 'this Samsung TV';
@@ -569,6 +681,7 @@ window.onload = function () {
     $('cast-back-btn').addEventListener('click', function () { goHome('cast-btn'); });
 
     registerRemoteKeys();
-    // Adding #cast to the page address opens the casting screen directly (handy for previews)
-    showScreen(location.hash === '#cast' ? 'cast' : 'home');
+    // Adding #cast or #saver to the page address opens that screen directly (handy for previews)
+    if (location.hash === '#saver') { showScreen('home'); showScreensaver(); }
+    else { showScreen(location.hash === '#cast' ? 'cast' : 'home'); }
 };

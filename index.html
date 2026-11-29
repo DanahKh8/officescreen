@@ -24,6 +24,25 @@
                 </svg><span>Screen Casting</span>
             </button>
         </div>
+        <!-- Small date and clock at the bottom -->
+        <div class="home-clock">
+            <span class="clock-time"></span><span class="clock-sep">·</span><span class="clock-date"></span>
+        </div>
+    </section>
+
+    <!-- SCREENSAVER: starts after 2 idle minutes; any key wakes it up.
+         The whole group drifts slowly around the screen (prevents burn-in). -->
+    <section id="saver" class="screen" hidden>
+        <div id="saver-group">
+            <div class="saver-row">
+                <div class="saver-logo-wrap"><img id="saver-logo" alt=""></div>
+                <div class="saver-clock">
+                    <div class="clock-time"></div>
+                    <div class="clock-date"></div>
+                </div>
+            </div>
+            <p id="saver-message"></p>
+        </div>
     </section>
 
     <!-- CASTING INSTRUCTIONS SCREEN (edit the steps here) -->
