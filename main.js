@@ -600,6 +600,9 @@ function buildBelt() {
     }
     track.innerHTML = html;
     track.style.animationDuration = CONFIG.BELT_SECONDS + 's';
+    // Start where the clock says the belt should be, so it carries on smoothly
+    // after the app restarts or reloads instead of jumping back to the first photo.
+    track.style.animationDelay = -((Date.now() / 1000) % CONFIG.BELT_SECONDS) + 's';
 }
 
 function showScreensaver() {

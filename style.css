@@ -48,7 +48,6 @@ html, body {
     height: 1080px;
     overflow: hidden;
     opacity: 0.5;               /* photos are half see-through */
-    transition: opacity 1s ease;
 }
 #belt-track {
     display: flex;
@@ -81,12 +80,6 @@ html, body {
         linear-gradient(to top, #16133A 0%, rgba(22, 19, 58, 0.75) 45%, rgba(22, 19, 58, 0.35) 100%);
 }
 
-/* How visible the photos are on each screen */
-.on-cast  #belt { opacity: 0.22; }
-.on-error #belt { opacity: 0.22; }
-.on-saver #belt { opacity: 0.3; }
-.on-player #belt,
-.on-player #belt-shade { display: none; }   /* nothing to move behind the video */
 
 /* ===== Home screen ===== */
 #logo {
