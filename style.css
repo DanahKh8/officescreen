@@ -1,6 +1,6 @@
 /* ===== Brand colours (edit here) ===== */
 :root {
-    --navy: #201D52;   /* Deep Navy background */
+    --bg:   #000000;   /* page background (was Deep Navy #201D52) */
     --red:  #E10347;   /* Sadu Red button */
     --white: #FFFFFF;
 }
@@ -16,7 +16,7 @@ html, body {
     width: 1920px;
     height: 1080px;
     overflow: hidden;
-    background-color: var(--navy);
+    background-color: var(--bg);
     color: var(--white);
     font-family: "Lato", "SamsungOne", "Samsung Sans", "Helvetica Neue", Arial, sans-serif;
 }
@@ -39,19 +39,31 @@ html, body {
 }
 
 /* ===== Home screen ===== */
+/* The logo image has lots of empty space above and below the logo.
+   This box shows only the middle strip, so the logo can be big. */
+.logo-wrap {
+    position: relative;
+    width: 1350px;             /* change this to resize the logo */
+    height: 400px;             /* visible strip height */
+    overflow: hidden;
+}
+
 #logo {
-    width: 560px;              /* change to resize the logo */
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;               /* fills .logo-wrap width */
     height: auto;              /* keeps aspect ratio */
-    margin-top: -60px;         /* the image has empty space around the logo */
-    /* The logo has a black background; "screen" blending makes black
-       disappear into the navy while white stays white. */
+    transform: translateY(-48.4%);  /* centres the logo inside the strip */
+    /* The logo has a black background; "screen" blending removes it
+       if the page background is ever changed from black. */
     mix-blend-mode: screen;
 }
 
 .btn-row {
     display: flex;
     gap: 60px;
-    margin-top: -20px;
+    margin-top: 90px;
 }
 
 .btn-row .big-btn {
