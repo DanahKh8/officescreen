@@ -14,8 +14,11 @@ var CONFIG = {
     // Put the channel ID here (starts with "UC...").
     CHANNEL_ID: '',
 
-    // OPTIONAL: true = try the Samsung YouTube app first, embed if that fails.
-    USE_NATIVE_YOUTUBE_APP: false,
+    // true  = open the stream in the TV's YouTube app (Skip Ad works with the remote,
+    //         no ads if that app is signed in with Premium). Falls back to the
+    //         embedded player if the YouTube app can't be opened.
+    // false = play inside this page (embedded player).
+    USE_NATIVE_YOUTUBE_APP: true,
 
     // TV name people should pick when casting. Find it on the TV under
     // Settings > General > System Manager > Device Name. Leave '' for generic text.
