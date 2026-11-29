@@ -4,13 +4,9 @@
    <description>Sadu Capital office screen: company logo and one-click YouTube live stream.</description>
    <icon src="icon.png"></icon>
 
-   <!-- The app opens the hosted website. CHANGE THIS URL if your site address differs,
-        then repackage and reinstall.
-        Office Wi-Fi shown on the casting screen (kept here, not on the public site):
-          wifi=     network name   (spaces written as %20)
-          wifipass= password
-        Note: "&" between them must be written as &amp; in this file. -->
-   <content src="https://danahkh8.github.io/officescreen/?wifi=Sadu%20Capital%202&amp;wifipass=Sadu062023"></content>
+   <!-- The app opens its built-in start page, which shows the GitHub website.
+        The website address and Wi-Fi details are set in wrapper.js. -->
+   <content src="index.html"></content>
 
    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"></feature>
 

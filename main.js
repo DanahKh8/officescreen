@@ -314,6 +314,13 @@ function launchNativeYouTubeApp(onFail) {
         onFail('LIVE_URL in main.js has no video ID.');
         return;
     }
+
+    // Normal case: this page is shown inside the TV app's start page, which
+    // has the TV functions this page lacks. Ask it to open YouTube.
+    if (typeof tizen === 'undefined' && IN_TV_APP) {
+        askTvAppToOpenYouTube(videoId, onFail);
+        return;
+    }
     if (typeof tizen === 'undefined' || !tizen.application) {
         onFail('This page is not running inside the TV app.');
         return;
@@ -353,6 +360,54 @@ function launchNativeYouTubeApp(onFail) {
 
 
 /* =====================================================================
+ *  4b. Link to the TV app's start page
+ *  ---------------------------------------------------------------------
+ *  On the TV, this website is shown inside the app's built-in start page
+ *  (OfficeScreen/index.html + wrapper.js). Websites can't use the TV's
+ *  functions, so this page sends requests to the start page:
+ *    { cmd: 'exit' }                     -> close the app
+ *    { cmd: 'youtube', videoId: '...' }  -> open the YouTube app
+ *  and receives back:
+ *    { cmd: 'youtubeResult', ok, reason } and { cmd: 'key', keyCode }
+ * ===================================================================== */
+var IN_TV_APP = window.parent !== window;
+var youtubeCallback = null;
+
+function sendToTvApp(message) {
+    // '*' because the start page has no web address; the message holds nothing secret
+    window.parent.postMessage(message, '*');
+}
+
+function askTvAppToOpenYouTube(videoId, onFail) {
+    youtubeCallback = onFail;
+    sendToTvApp({ cmd: 'youtube', videoId: videoId });
+    // If the start page never answers, it's an old app version
+    startTimer('youtube', function () {
+        if (youtubeCallback) {
+            youtubeCallback = null;
+            onFail('The TV app did not respond. Reinstall the latest TV app.');
+        }
+    }, 5000);
+}
+
+window.addEventListener('message', function (e) {
+    if (e.source !== window.parent || !IN_TV_APP) { return; }
+    var msg = e.data || {};
+
+    if (msg.cmd === 'youtubeResult') {
+        stopTimer('youtube');
+        var onFail = youtubeCallback;
+        youtubeCallback = null;
+        if (!msg.ok && onFail) { onFail(msg.reason || 'Unknown error'); }
+    }
+    // A remote key the start page caught while it had focus
+    if (msg.cmd === 'key') {
+        handleKey(msg.keyCode);
+    }
+});
+
+
+/* =====================================================================
  *  5. Error screen with auto-retry
  * ===================================================================== */
 function showError(title, message) {
@@ -388,6 +443,8 @@ window.addEventListener('online', function () {
  * ===================================================================== */
 function registerRemoteKeys() {
     // Back and Enter work without registering; extra keys need tvinputdevice.
+    // (Inside the TV app, the start page registers them instead.)
+    if (typeof tizen === 'undefined') { return; }
     try {
         tizen.tvinputdevice.registerKey('MediaPlay');
         tizen.tvinputdevice.registerKey('MediaPlayPause');
@@ -397,50 +454,50 @@ function registerRemoteKeys() {
 }
 
 function exitApp() {
-    try {
-        tizen.application.getCurrentApplication().exit();
-    } catch (err) {
+    if (typeof tizen !== 'undefined') {
+        try { tizen.application.getCurrentApplication().exit(); } catch (err) { console.log(err.message); }
+    } else if (IN_TV_APP) {
+        sendToTvApp({ cmd: 'exit' });   // the TV app's start page closes the app
+    } else {
         console.log('Exit only works on the TV.');
     }
 }
 
-document.addEventListener('keydown', function (e) {
-    switch (e.keyCode) {
-        case KEY.BACK:
-        case KEY.BACKSPACE:
-        case KEY.ESCAPE:
-            e.preventDefault();
-            if (state.screen === 'home') { exitApp(); } else { goHome(); }
-            break;
+// Handles one remote key. Returns true if the key was used.
+// Each key does exactly ONE thing, based on the screen it was pressed on.
+function handleKey(keyCode) {
+    var screen = state.screen;
+    var used = true;
 
-        case KEY.ENTER:
-            e.preventDefault();   // stops the button from also "clicking"
-            if (state.screen === 'home') {
-                if (state.homeFocus === 'cast-btn') { openCastScreen(); } else { openStream(); }
-            }
-            if (state.screen === 'error') { openStream(); }
-            if (state.screen === 'cast') { goHome('cast-btn'); }
-            break;
+    if (keyCode === KEY.BACK || keyCode === KEY.BACKSPACE || keyCode === KEY.ESCAPE) {
+        if (screen === 'home') { exitApp(); } else { goHome(); }
 
-        case KEY.PLAY:
-        case KEY.PLAY_PAUSE:
-            e.preventDefault();
-            if (state.screen === 'home' || state.screen === 'error') { openStream(); }
-            break;
+    } else if (keyCode === KEY.ENTER) {
+        if (screen === 'home' && state.homeFocus === 'cast-btn') { openCastScreen(); }
+        else if (screen === 'home') { openStream(); }
+        else if (screen === 'error') { openStream(); }
+        else if (screen === 'cast') { goHome('cast-btn'); }
 
-        case KEY.LEFT:
-        case KEY.UP:
-            e.preventDefault();
-            if (state.screen === 'home') { selectHomeButton('watch-btn'); }
-            break;
+    } else if (keyCode === KEY.PLAY || keyCode === KEY.PLAY_PAUSE) {
+        if (screen === 'home' || screen === 'error') { openStream(); }
 
-        case KEY.RIGHT:
-        case KEY.DOWN:
-            e.preventDefault();
-            if (state.screen === 'home') { selectHomeButton('cast-btn'); }
-            break;
+    } else if (keyCode === KEY.LEFT || keyCode === KEY.UP) {
+        if (screen === 'home') { selectHomeButton('watch-btn'); }
+
+    } else if (keyCode === KEY.RIGHT || keyCode === KEY.DOWN) {
+        if (screen === 'home') { selectHomeButton('cast-btn'); }
+
+    } else {
+        used = false;
     }
+
     keepButtonFocused();
+    return used;
+}
+
+document.addEventListener('keydown', function (e) {
+    // preventDefault stops buttons from also "clicking" and the TV from scrolling
+    if (handleKey(e.keyCode)) { e.preventDefault(); }
 });
 
 // Never leave a screen with nothing selected.

@@ -3,35 +3,30 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=1920, height=1080, user-scalable=no">
-    <title>Sadu Capital – OfficeScreen</title>
-    <link rel="stylesheet" type="text/css" href="css/style.css"/>
+    <title>Sadu Capital Live</title>
+    <style>
+        html, body {
+            margin: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            background-color: #000000;
+        }
+        /* The GitHub website, shown full screen */
+        #site {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            border: 0;
+        }
+    </style>
 </head>
 <body>
-
-    <!-- HOME SCREEN: logo, company name, Watch Live button -->
-    <section id="home" class="screen">
-        <img id="logo" alt="Company logo">
-        <h1 id="company-name"></h1>
-        <button id="watch-btn" class="big-btn">Watch Live</button>
-    </section>
-
-    <!-- PLAYER SCREEN: the YouTube iframe is created here by main.js -->
-    <section id="player" class="screen" hidden>
-        <div id="player-frame"></div>
-        <div id="loading">Loading live stream…</div>
-        <!-- Invisible element that keeps keyboard focus away from the iframe,
-             so the Back key still reaches this app -->
-        <div id="focus-keeper" tabindex="0"></div>
-    </section>
-
-    <!-- ERROR SCREEN: shown when the stream or internet fails -->
-    <section id="error" class="screen" hidden>
-        <h2 id="error-title">The live stream couldn't be loaded</h2>
-        <p id="error-message">Please check the internet connection.</p>
-        <button id="retry-btn" class="big-btn">Try again</button>
-        <p id="error-countdown"></p>
-    </section>
-
-    <script src="main.js"></script>
+    <!-- TV app start page: shows the hosted website and does the TV-only jobs
+         (open YouTube app, close app) that the website asks for. See wrapper.js. -->
+    <iframe id="site" allow="autoplay; encrypted-media; fullscreen"></iframe>
+    <script src="wrapper.js"></script>
 </body>
 </html>

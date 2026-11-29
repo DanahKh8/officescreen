@@ -26,10 +26,11 @@ signing_profile: ""
 trust_anchor: []
 
 # list of files in web project (.html,.css etc) and resources
-# (The app now loads the hosted site, so only the icon is packaged.
-#  The old local index.html/main.js/css are kept here for reference only.)
+# (index.html + wrapper.js = start page that shows the hosted website)
 files:
   - icon.png
+  - index.html
+  - wrapper.js
 
 # list of files to exclude based on the matched patterns
 excludes:
