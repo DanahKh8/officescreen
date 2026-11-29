@@ -57,45 +57,45 @@
         </div>
     </section>
 
-    <!-- CASTING INSTRUCTIONS SCREEN (edit the steps here) -->
+    <!-- CASTING INSTRUCTIONS SCREEN: 3 simple steps (edit the text here) -->
     <section id="cast" class="screen" hidden>
         <h2 class="cast-title">Cast your screen to this TV</h2>
-        <!-- Shown when the TV app passes no Wi-Fi details -->
-        <p id="cast-subtitle" class="cast-subtitle">Connect your device to the same Wi-Fi network as the TV, then:</p>
-        <!-- Wi-Fi details come from the TV app's address (config.xml), never stored in this public site -->
-        <div id="wifi-box" hidden>
-            <span class="wifi-label">First join Wi-Fi</span> <b id="wifi-name"></b>
-            <span class="wifi-label">Password</span> <b id="wifi-pass"></b>
-        </div>
 
-        <div class="cast-cards">
-            <div class="cast-card">
-                <h3>Windows laptop</h3>
-                <ol>
-                    <li>Press <b>Windows&nbsp;key&nbsp;+&nbsp;K</b></li>
-                    <li>Choose <b class="tv-name"></b></li>
-                    <li>To stop, press <b>Windows&nbsp;+&nbsp;K</b> and select <b>Disconnect</b></li>
-                </ol>
-            </div>
-            <div class="cast-card">
-                <h3>iPhone, iPad or Mac</h3>
-                <ol>
-                    <li>Open <b>Control Centre</b></li>
-                    <li>Tap <b>Screen Mirroring</b></li>
-                    <li>Choose <b class="tv-name"></b> and enter the code shown on the TV</li>
-                </ol>
-            </div>
-            <div class="cast-card">
-                <h3>Android phone</h3>
-                <ol>
-                    <li>Swipe down to open <b>Quick Settings</b></li>
-                    <li>Tap <b>Smart View</b> or <b>Screen Cast</b></li>
-                    <li>Choose <b class="tv-name"></b></li>
-                </ol>
-            </div>
-        </div>
+        <ol class="cast-steps">
+            <li class="cast-step">
+                <span class="step-num">1</span>
+                <div>
+                    <div class="step-title">Join the Wi-Fi</div>
+                    <!-- Filled in from the TV app (wrapper.js) -->
+                    <div id="wifi-box" class="step-detail" hidden>
+                        <b id="wifi-name"></b><span class="step-sep"></span>Password <b id="wifi-pass"></b>
+                    </div>
+                    <!-- Shown instead when the TV app passes no Wi-Fi details -->
+                    <div id="cast-subtitle" class="step-detail">Use the same Wi-Fi as the TV</div>
+                </div>
+            </li>
 
-        <p class="cast-note">First time? The TV may ask to allow the connection – press <b>OK</b> on the remote.</p>
+            <li class="cast-step">
+                <span class="step-num">2</span>
+                <div>
+                    <div class="step-title">Open screen casting</div>
+                    <div class="device-row">
+                        <div class="device"><span class="device-name">Windows</span><b>Win + K</b></div>
+                        <div class="device"><span class="device-name">iPhone / Mac</span><b>Screen Mirroring</b></div>
+                        <div class="device"><span class="device-name">Android</span><b>Smart View</b></div>
+                    </div>
+                </div>
+            </li>
+
+            <li class="cast-step">
+                <span class="step-num">3</span>
+                <div>
+                    <div class="step-title">Choose <b class="tv-name"></b></div>
+                    <div class="step-detail">If the TV asks, press OK on the remote</div>
+                </div>
+            </li>
+        </ol>
+
         <button id="cast-back-btn" class="big-btn">Back</button>
     </section>
 

@@ -263,66 +263,82 @@ html, body {
 
 /* ===== Casting instructions screen ===== */
 .cast-title {
-    font-size: 72px;
+    font-size: 68px;
     font-weight: 900;
     letter-spacing: -1px;
 }
 
-.cast-subtitle {
-    margin-top: 20px;
-    font-size: 38px;
+.cast-steps {
+    list-style: none;
+    width: 1480px;
+    margin-top: 56px;
+}
+
+/* One step = red number circle + text */
+.cast-step {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 52px;
+}
+.step-num {
+    flex-shrink: 0;
+    width: 88px;
+    height: 88px;
+    margin-right: 44px;
+    border-radius: 50%;
+    background-color: var(--red);
+    font-size: 50px;
+    font-weight: 900;
+    line-height: 88px;
+    text-align: center;
+}
+.step-title {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 88px;          /* lines up with the number circle */
+}
+.step-detail {
+    font-size: 44px;
     opacity: 0.85;
 }
-
-/* Wi-Fi name + password box */
 #wifi-box {
-    margin-top: 30px;
-    padding: 20px 50px;
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2);
-    font-size: 44px;
+    opacity: 1;
 }
 #wifi-box b {
-    margin-right: 50px;
+    color: var(--white);
 }
-#wifi-box b:last-child {
-    margin-right: 0;
-}
-.wifi-label {
-    opacity: 0.7;
-    margin-right: 14px;
+.step-sep {
+    display: inline-block;
+    width: 3px;
+    height: 40px;
+    margin: 0 32px;
+    vertical-align: -6px;
+    background-color: rgba(255, 255, 255, 0.35);
 }
 
-.cast-cards {
+/* Step 2: one tile per kind of device */
+.device-row {
     display: flex;
-    gap: 40px;
-    margin-top: 44px;
+    margin-top: 12px;
 }
-
-.cast-card {
-    width: 540px;
-    padding: 44px 44px 36px;
+.device {
+    width: 430px;
+    margin-right: 28px;
+    padding: 26px 36px;
     border-radius: 24px;
-    background-color: rgba(33, 29, 82, 0.85);    /* navy card */
-    border-top: 8px solid var(--red);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    background-color: rgba(33, 29, 82, 0.85);
+    border-left: 8px solid var(--red);
 }
-
-.cast-card h3 {
-    font-size: 44px;
-    font-weight: 700;
-    margin-bottom: 28px;
-}
-
-.cast-card ol {
-    padding-left: 44px;
+.device-name {
+    display: block;
     font-size: 34px;
-    line-height: 1.4;
+    opacity: 0.75;
 }
-
-.cast-card li {
-    margin-bottom: 18px;
+.device b {
+    display: block;
+    margin-top: 6px;
+    font-size: 44px;
+    white-space: nowrap;
 }
 
 /* Keep the TV's name on one line */
@@ -330,16 +346,8 @@ html, body {
     white-space: nowrap;
 }
 
-.cast-note {
-    margin-top: 36px;
-    font-size: 32px;
-    opacity: 0.75;
-}
-
 #cast-back-btn {
-    margin-top: 40px;
-    padding: 24px 100px;
-    font-size: 48px;
+    margin-top: 8px;
 }
 
 /* ===== Error screen ===== */
