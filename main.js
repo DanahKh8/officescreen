@@ -22,7 +22,7 @@ var CONFIG = {
 
     // TV name people should pick when casting. Find it on the TV under
     // Settings > General > System Manager > Device Name. Leave '' for generic text.
-    CAST_TV_NAME: '',
+    CAST_TV_NAME: 'Sadu Seating Area',
 
     // Clock: false = 2:45 PM, true = 14:45
     CLOCK_24H: false,

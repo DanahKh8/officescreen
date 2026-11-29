@@ -312,6 +312,11 @@ html, body {
     margin-bottom: 18px;
 }
 
+/* Keep the TV's name on one line */
+.tv-name {
+    white-space: nowrap;
+}
+
 .cast-note {
     margin-top: 36px;
     font-size: 32px;
