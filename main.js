@@ -506,6 +506,8 @@ function keepButtonFocused() {
     if (state.screen === 'error') { $('retry-btn').focus(); }
     if (state.screen === 'cast') { $('cast-back-btn').focus(); }
 }
+// When the TV app's start page hands focus to this page, show the white outline straight away.
+window.addEventListener('focus', keepButtonFocused);
 
 // The YouTube iframe can steal focus; if it does, Back would stop working.
 // Whenever this window loses focus while playing, take it back.
