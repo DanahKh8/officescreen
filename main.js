@@ -606,34 +606,9 @@ function buildBelt() {
 }
 
 function showScreensaver() {
-    showScreen('saver');
-    var group = $('saver-group');
-
-    // Start in the middle (no animation), then begin drifting
-    group.style.transition = 'none';
-    moveSaverGroup(true);
-    group.offsetWidth;            // apply the position before turning the animation back on
-    group.style.transition = '';
-    startTimer('drift', driftLoop, 500);
-
+    showScreen('saver');            // logo + clock sit fixed in the middle (style.css)
     messageIndex = 0;
     startTimer('message', messageLoop, 2000);
-}
-
-// Moves the logo + clock to a random spot (or the centre) on screen.
-function moveSaverGroup(centre) {
-    var group = $('saver-group');
-    var maxX = 1920 - group.offsetWidth - 60;
-    var maxY = 1080 - group.offsetHeight - 60;
-    var x = centre ? maxX / 2 + 30 : 60 + Math.random() * maxX;
-    var y = centre ? maxY / 2 + 30 : 60 + Math.random() * maxY;
-    group.style.transform = 'translate(' + Math.round(x) + 'px, ' + Math.round(y) + 'px)';
-}
-
-// A new target every 30 s; the CSS transition makes the move take 30 s.
-function driftLoop() {
-    moveSaverGroup(false);
-    startTimer('drift', driftLoop, 30000);
 }
 
 // Every 10 s: fade the next message in, then out again.
@@ -650,7 +625,6 @@ function messageLoop() {
 }
 
 function stopScreensaverTimers() {
-    stopTimer('drift');
     stopTimer('message');
     stopTimer('messageHide');
     $('saver-message').className = '';

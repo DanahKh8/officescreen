@@ -169,7 +169,6 @@ html, body {
 
 /* ===== Screensaver ===== */
 #saver {
-    display: block;            /* the group is positioned freely, not centred */
     animation: saver-fade-in 2.5s ease;
 }
 @keyframes saver-fade-in {
@@ -177,12 +176,11 @@ html, body {
     to   { opacity: 1; }
 }
 
+/* Logo + clock + message, fixed in the middle of the screen */
 #saver-group {
-    position: absolute;
-    top: 0;
-    left: 0;
-    /* moved by main.js; the long transition makes the drift slow and smooth */
-    transition: transform 30s linear;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .saver-row {
