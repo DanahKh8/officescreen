@@ -431,9 +431,17 @@ window.addEventListener('blur', function () {
     setTimeout(keepFocusInApp, 0);
 });
 
-// If the app is sent to the background (Home key), stop the stream.
+// If the app is sent to the background (Home key, TV standby, YouTube app),
+// stop the stream. When it comes back after more than a minute, reload the
+// page so the TV always shows the latest version pushed to GitHub.
+var hiddenSince = 0;
 document.addEventListener('visibilitychange', function () {
-    if (document.hidden && state.screen !== 'home') { goHome(); }
+    if (document.hidden) {
+        hiddenSince = Date.now();
+        if (state.screen !== 'home') { goHome(); }
+    } else if (hiddenSince && Date.now() - hiddenSince > 60 * 1000) {
+        location.reload();
+    }
 });
 
 
