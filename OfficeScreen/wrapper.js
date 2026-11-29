@@ -22,8 +22,11 @@ var site = document.getElementById('site');
 
 
 /* ---------- Load the website ---------- */
+// "v=" with the current time makes the TV fetch a fresh copy of the website
+// every time the app opens, instead of an old cached one.
 site.src = SETTINGS.SITE_URL +
-    '?wifi=' + encodeURIComponent(SETTINGS.WIFI_NAME) +
+    '?v=' + Date.now() +
+    '&wifi=' + encodeURIComponent(SETTINGS.WIFI_NAME) +
     '&wifipass=' + encodeURIComponent(SETTINGS.WIFI_PASSWORD);
 
 // Give the website the remote's key presses

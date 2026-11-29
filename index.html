@@ -6,7 +6,12 @@
     <!-- Send our site origin to YouTube (fixes error 153) -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Sadu Capital – Live</title>
-    <link rel="stylesheet" href="style.css">
+    <!-- Always load the newest style.css and main.js (the "?v=" number stops the TV
+         from using an old cached copy that doesn't match this page) -->
+    <script>
+        var BUILD = Date.now();
+        document.write('<link rel="stylesheet" href="style.css?v=' + BUILD + '">');
+    </script>
 </head>
 <body>
 
@@ -104,6 +109,6 @@
         <p id="error-countdown"></p>
     </section>
 
-    <script src="main.js"></script>
+    <script>document.write('<script src="main.js?v=' + BUILD + '"><\/script>');</script>
 </body>
 </html>
