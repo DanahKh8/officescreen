@@ -25,8 +25,9 @@ var CONFIG = {
     USE_NATIVE_YOUTUBE_APP: true,
 
     // TV name people should pick when casting. Find it on the TV under
-    // Settings > General > System Manager > Device Name. Leave '' for generic text.
-    CAST_TV_NAME: 'Sadu Seating Area',
+    // Settings > General > System Manager > Device Name.
+    // Leave '' for the generic text "Choose this TV from the list" (works on every TV).
+    CAST_TV_NAME: '',
 
     // Clock: false = 2:45 PM, true = 14:45
     CLOCK_24H: false,
@@ -498,9 +499,24 @@ function exitApp() {
     }
 }
 
+// The OK press that starts (or reopens) the app can reach this page as it
+// appears, and Watch Live is already selected – so YouTube opened by itself.
+// For a short moment after the page appears, OK and Play are ignored.
+var IGNORE_OK_AFTER_START_MS = 1500;
+var ignoreOkUntil = Date.now() + IGNORE_OK_AFTER_START_MS;
+function ignoreOkBriefly() {
+    ignoreOkUntil = Date.now() + IGNORE_OK_AFTER_START_MS;
+}
+function isOkKey(keyCode) {
+    return keyCode === KEY.ENTER || keyCode === KEY.PLAY || keyCode === KEY.PLAY_PAUSE;
+}
+
 // Handles one remote key. Returns true if the key was used.
 // Each key does exactly ONE thing, based on the screen it was pressed on.
 function handleKey(keyCode) {
+    // Swallowed (returns true) so the selected button doesn't "click" either
+    if (isOkKey(keyCode) && Date.now() < ignoreOkUntil) { return true; }
+
     lastActivity = Date.now();
 
     // Screensaver: any key just wakes up (it doesn't also press a button)
@@ -539,6 +555,8 @@ function handleKey(keyCode) {
 }
 
 document.addEventListener('keydown', function (e) {
+    // OK held down repeats; only the first press counts
+    if (e.repeat && isOkKey(e.keyCode)) { e.preventDefault(); return; }
     // preventDefault stops buttons from also "clicking" and the TV from scrolling
     if (handleKey(e.keyCode)) { e.preventDefault(); }
 });
@@ -582,6 +600,7 @@ document.addEventListener('visibilitychange', function () {
         // Time spent in YouTube doesn't count as idle, so the screensaver
         // doesn't pop up the moment you come back.
         lastActivity = Date.now();
+        ignoreOkBriefly();   // the OK press that reopened the app
         if (state.screen === 'saver') { wakeUp(); }
         keepButtonFocused();
     }
@@ -696,7 +715,7 @@ window.onload = function () {
     setInterval(checkIdle, 5000);
 
     // Put the TV's name into the casting instructions
-    var tvName = CONFIG.CAST_TV_NAME ? '"' + CONFIG.CAST_TV_NAME + '"' : 'this Samsung TV';
+    var tvName = CONFIG.CAST_TV_NAME ? '"' + CONFIG.CAST_TV_NAME + '"' : 'this TV from the list';
     var nameSpots = document.querySelectorAll('.tv-name');
     for (var i = 0; i < nameSpots.length; i++) { nameSpots[i].textContent = tvName; }
 
@@ -709,6 +728,7 @@ window.onload = function () {
     $('cast-back-btn').addEventListener('click', function () { goHome('cast-btn'); });
 
     registerRemoteKeys();
+    ignoreOkBriefly();   // count from when the screen is actually shown
     // Adding #cast or #saver to the page address opens that screen directly (handy for previews)
     if (location.hash === '#saver') { showScreen('home'); showScreensaver(); }
     else { showScreen(location.hash === '#cast' ? 'cast' : 'home'); }
