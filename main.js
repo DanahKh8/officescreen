@@ -9,9 +9,9 @@
 var CONFIG = {
     LOGO_FILE: 'images/logo-white.png',                      // white logo, see-through background
 
-    // Moving photo belt behind the screens: images/belt-01.jpg … belt-NN.jpg
-    BELT_PHOTOS: 12,           // how many belt-XX.jpg files there are
-    BELT_SECONDS: 80,          // time for one full loop (bigger = slower)
+    // Moving photo belt behind the screens: images/belt-01.webp … belt-NN.webp (photos from sadu.vc's top section)
+    BELT_PHOTOS: 18,           // how many belt-XX.webp files there are
+    BELT_SECONDS: 120,         // time for one full loop (bigger = slower); 120 s for 18 photos = same speed as before
     LIVE_URL: 'https://www.youtube.com/live/27TJ45U-HJ8',    // any YouTube video / live link
 
     // Only used if LIVE_URL is a channel's "/live" page (no video ID in it).
@@ -70,6 +70,7 @@ var state = {
     iframe: null,
     ready: false,         // YouTube player said "onReady"
     playing: false,
+    launching: false,     // waiting for the YouTube app to open
     timers: {}            // all running timers, so we can stop them
 };
 
@@ -190,13 +191,31 @@ function openStream() {
     }
 
     if (CONFIG.USE_NATIVE_YOUTUBE_APP) {
+        // Already opening: ignore the extra press. Each extra request makes
+        // YouTube start loading the video all over again (= long lag).
+        if (state.launching) { return; }
+        setLaunching(true);
         // YouTube app only – no embedded player if it fails
         launchNativeYouTubeApp(function (reason) {
+            setLaunching(false);
             showError('Couldn\'t open the YouTube app', reason);
         });
     } else {
         startEmbed();
     }
+}
+
+// While the YouTube app starts (a few seconds): show "Opening YouTube…" so it's
+// clear the press worked, and pause the photo belt so the TV puts all its power
+// into starting YouTube. Ends when YouTube takes over the screen, on an error,
+// or after 15 seconds at most.
+function setLaunching(on) {
+    state.launching = on;
+    $('watch-btn').querySelector('span').textContent = on ? 'Opening YouTube…' : 'Watch Live';
+    $('retry-btn').textContent = on ? 'Opening YouTube…' : 'Try again';
+    $('belt').className = on ? 'paused' : '';
+    if (on) { startTimer('launching', function () { setLaunching(false); }, 15000); }
+    else { stopTimer('launching'); }
 }
 
 function startEmbed() {
@@ -545,15 +564,26 @@ window.addEventListener('blur', function () {
 });
 
 // If the app is sent to the background (Home key, TV standby, YouTube app),
-// stop the stream. When it comes back after more than a minute, reload the
-// page so the TV always shows the latest version pushed to GitHub.
+// stop the stream. Coming back (e.g. leaving YouTube) shows the logo screen
+// straight away with Watch Live selected. Only after a long time away (TV was
+// off overnight, etc.) is the page reloaded, to pick up the latest version
+// pushed to GitHub – reloading after every YouTube visit made returning slow.
+// (Closing and reopening the app always loads the latest version too.)
+var RELOAD_AFTER_HIDDEN_HOURS = 3;
 var hiddenSince = 0;
 document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
         hiddenSince = Date.now();
+        setLaunching(false);   // YouTube has taken over the screen
         if (state.screen !== 'home') { goHome(); }
-    } else if (hiddenSince && Date.now() - hiddenSince > 60 * 1000) {
+    } else if (hiddenSince && Date.now() - hiddenSince > RELOAD_AFTER_HIDDEN_HOURS * 3600 * 1000) {
         location.reload();
+    } else {
+        // Time spent in YouTube doesn't count as idle, so the screensaver
+        // doesn't pop up the moment you come back.
+        lastActivity = Date.now();
+        if (state.screen === 'saver') { wakeUp(); }
+        keepButtonFocused();
     }
 });
 
@@ -595,7 +625,7 @@ function buildBelt() {
     var html = '';
     for (var copy = 0; copy < 2; copy++) {
         for (var i = 1; i <= CONFIG.BELT_PHOTOS; i++) {
-            html += '<img src="images/belt-' + (i < 10 ? '0' : '') + i + '.jpg" alt="">';
+            html += '<img src="images/belt-' + (i < 10 ? '0' : '') + i + '.webp" alt="">';
         }
     }
     track.innerHTML = html;
