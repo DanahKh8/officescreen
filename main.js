@@ -589,6 +589,22 @@ window.addEventListener('blur', function () {
 // pushed to GitHub – reloading after every YouTube visit made returning slow.
 // (Closing and reopening the app always loads the latest version too.)
 var RELOAD_AFTER_HIDDEN_HOURS = 3;
+
+// Nightly reload, so a TV that stays on this page all the time still picks up
+// new photos (copied from sadu.vc each morning at 6:00) and the latest version.
+// Happens between 4:00 and 6:00 at night, only while the screensaver is showing
+// (nobody is using the screen), and comes back on the screensaver.
+var NIGHTLY_RELOAD_HOUR = 4;
+var pageLoadedAt = Date.now();
+function nightlyReload() {
+    var hour = new Date().getHours();
+    var loadedLongAgo = Date.now() - pageLoadedAt > 3 * 3600 * 1000;   // don't reload twice in one night
+    if (hour >= NIGHTLY_RELOAD_HOUR && hour < NIGHTLY_RELOAD_HOUR + 2 && loadedLongAgo &&
+            state.screen === 'saver' && !state.launching && !document.hidden) {
+        location.hash = 'saver';   // start again on the screensaver
+        location.reload();
+    }
+}
 var hiddenSince = 0;
 document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
@@ -718,6 +734,7 @@ window.onload = function () {
     updateClocks();
     setInterval(updateClocks, 1000);
     setInterval(checkIdle, 5000);
+    setInterval(nightlyReload, 60 * 1000);
 
     // Put the TV's name into the casting instructions
     var tvName = CONFIG.CAST_TV_NAME ? '"' + CONFIG.CAST_TV_NAME + '"' : 'this TV from the list';
@@ -737,4 +754,8 @@ window.onload = function () {
     // Adding #cast or #saver to the page address opens that screen directly (handy for previews)
     if (location.hash === '#saver') { showScreen('home'); showScreensaver(); }
     else { showScreen(location.hash === '#cast' ? 'cast' : 'home'); }
+    // Clear the #… from the address so a later reload starts normally again
+    if (location.hash && window.history && history.replaceState) {
+        history.replaceState(null, '', location.pathname + location.search);
+    }
 };
