@@ -53,7 +53,7 @@ html, body {
     display: flex;
     height: 1080px;
     padding: 12px 0;
-    animation: belt-move 156s linear infinite;   /* speed: BELT_SECONDS_PER_PHOTO in main.js */
+    animation: belt-move 187s linear infinite;   /* speed: BELT_SECONDS_PER_PHOTO in main.js */
     will-change: transform;     /* lets the TV's graphics chip do the moving */
 }
 /* Paused (not stopped, so it doesn't jump) while the YouTube app opens */
@@ -61,7 +61,7 @@ html, body {
     animation-play-state: paused;
 }
 #belt-track img {
-    width: 728px;               /* was 560px */
+    width: 874px;               /* was 728px */
     height: 1056px;
     object-fit: cover;          /* crop to fit, never stretch (as on the website) */
     margin-right: 16px;
@@ -82,7 +82,7 @@ html, body {
     height: 1080px;
     background:
         radial-gradient(ellipse 60% 55% at 50% 48%, rgba(22, 19, 58, 0.39) 0%, rgba(22, 19, 58, 0) 100%),
-        linear-gradient(to top, rgba(22, 19, 58, 0.7) 0%, rgba(22, 19, 58, 0.53) 45%, rgba(22, 19, 58, 0.25) 100%);
+        linear-gradient(to top, rgba(22, 19, 58, 0.5) 0%, rgba(22, 19, 58, 0.3) 45%, rgba(22, 19, 58, 0.05) 100%);
 }
 
 

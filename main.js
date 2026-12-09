@@ -12,7 +12,7 @@ var CONFIG = {
     // Moving photo belt behind the screens: the photos in images/belt/, listed in
     // images/belt/photos.js. They are copied from sadu.vc's top section once a day
     // by .github/workflows/update-belt-photos.yml, so they follow the website by themselves.
-    BELT_SECONDS_PER_PHOTO: 156 / 18,   // speed: seconds each photo adds to one full loop (bigger = slower)
+    BELT_SECONDS_PER_PHOTO: 10.4,       // speed: seconds each photo adds to one full loop (bigger = slower)
     LIVE_URL: 'https://www.youtube.com/live/27TJ45U-HJ8',    // any YouTube video / live link
 
     // Only used if LIVE_URL is a channel's "/live" page (no video ID in it).
