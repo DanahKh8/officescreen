@@ -5,7 +5,7 @@ name: Update belt photos
 
 on:
   schedule:
-    - cron: '0 3 * * *'   # every day at 03:00 UTC (06:00 Riyadh)
+    - cron: '30 23 * * *'   # every day at 23:30 UTC (02:30 Riyadh), before the TV's 4:00 AM reload
   workflow_dispatch:
 
 permissions:

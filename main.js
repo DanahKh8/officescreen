@@ -591,7 +591,7 @@ window.addEventListener('blur', function () {
 var RELOAD_AFTER_HIDDEN_HOURS = 3;
 
 // Nightly reload, so a TV that stays on this page all the time still picks up
-// new photos (copied from sadu.vc each morning at 6:00) and the latest version.
+// new photos (copied from sadu.vc each night at 2:30) and the latest version.
 // Happens between 4:00 and 6:00 at night, only while the screensaver is showing
 // (nobody is using the screen), and comes back on the screensaver.
 var NIGHTLY_RELOAD_HOUR = 4;
