@@ -11,7 +11,7 @@ var CONFIG = {
 
     // Moving photo belt behind the screens: images/belt-01.webp … belt-NN.webp (photos from sadu.vc's top section)
     BELT_PHOTOS: 18,           // how many belt-XX.webp files there are
-    BELT_SECONDS: 120,         // time for one full loop (bigger = slower); 120 s for 18 photos = same speed as before
+    BELT_SECONDS: 156,         // time for one full loop (bigger = slower); 156 s for 18 photos at 728px wide = same speed as before
     LIVE_URL: 'https://www.youtube.com/live/27TJ45U-HJ8',    // any YouTube video / live link
 
     // Only used if LIVE_URL is a channel's "/live" page (no video ID in it).
