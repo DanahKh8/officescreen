@@ -1,0 +1,21 @@
+// Made by scripts/update-belt-photos.sh from the sadu.vc home page - don't edit by hand.
+var BELT_FILES = [
+    "home-2026-09-30-1.webp",
+    "home-2026-09-30-2.webp",
+    "home-2026-06-16-1.webp",
+    "home-2026-06-16-2.webp",
+    "home-2026-06-16-3.webp",
+    "home-2026-05-05-1.webp",
+    "home-2026-05-05-2.webp",
+    "home-2026-04-08.webp",
+    "home-2025-12-17-1.webp",
+    "home-2025-12-17-2.webp",
+    "home-2025-09-10.webp",
+    "home-2025-05-20.webp",
+    "home-2025-01-14.webp",
+    "home-2024-10-09.webp",
+    "home-2024-10-08.webp",
+    "home-2024-07-10-1.webp",
+    "home-2024-07-10-2.webp",
+    "home-undated.webp",
+];

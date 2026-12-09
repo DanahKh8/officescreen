@@ -9,9 +9,10 @@
 var CONFIG = {
     LOGO_FILE: 'images/logo-white.png',                      // white logo, see-through background
 
-    // Moving photo belt behind the screens: images/belt-01.webp … belt-NN.webp (photos from sadu.vc's top section)
-    BELT_PHOTOS: 18,           // how many belt-XX.webp files there are
-    BELT_SECONDS: 156,         // time for one full loop (bigger = slower); 156 s for 18 photos at 728px wide = same speed as before
+    // Moving photo belt behind the screens: the photos in images/belt/, listed in
+    // images/belt/photos.js. They are copied from sadu.vc's top section once a day
+    // by .github/workflows/update-belt-photos.yml, so they follow the website by themselves.
+    BELT_SECONDS_PER_PHOTO: 156 / 18,   // speed: seconds each photo adds to one full loop (bigger = slower)
     LIVE_URL: 'https://www.youtube.com/live/27TJ45U-HJ8',    // any YouTube video / live link
 
     // Only used if LIVE_URL is a channel's "/live" page (no video ID in it).
@@ -641,17 +642,21 @@ function checkIdle() {
 // its width and starting again makes an endless, seamless loop.
 function buildBelt() {
     var track = $('belt-track');
+    var files = window.BELT_FILES || [];   // from images/belt/photos.js
+    if (!files.length) { return; }
     var html = '';
     for (var copy = 0; copy < 2; copy++) {
-        for (var i = 1; i <= CONFIG.BELT_PHOTOS; i++) {
-            html += '<img src="images/belt-' + (i < 10 ? '0' : '') + i + '.webp" alt="">';
+        for (var i = 0; i < files.length; i++) {
+            html += '<img src="images/belt/' + files[i] + '" alt="">';
         }
     }
     track.innerHTML = html;
-    track.style.animationDuration = CONFIG.BELT_SECONDS + 's';
+    // Loop time grows with the number of photos, so the speed stays the same
+    var loopSeconds = files.length * CONFIG.BELT_SECONDS_PER_PHOTO;
+    track.style.animationDuration = loopSeconds + 's';
     // Start where the clock says the belt should be, so it carries on smoothly
     // after the app restarts or reloads instead of jumping back to the first photo.
-    track.style.animationDelay = -((Date.now() / 1000) % CONFIG.BELT_SECONDS) + 's';
+    track.style.animationDelay = -((Date.now() / 1000) % loopSeconds) + 's';
 }
 
 function showScreensaver() {

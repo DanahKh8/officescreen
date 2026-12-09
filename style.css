@@ -53,7 +53,7 @@ html, body {
     display: flex;
     height: 1080px;
     padding: 12px 0;
-    animation: belt-move 156s linear infinite;   /* speed: BELT_SECONDS in main.js */
+    animation: belt-move 156s linear infinite;   /* speed: BELT_SECONDS_PER_PHOTO in main.js */
     will-change: transform;     /* lets the TV's graphics chip do the moving */
 }
 /* Paused (not stopped, so it doesn't jump) while the YouTube app opens */

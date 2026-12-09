@@ -18,7 +18,7 @@
 <body>
 
     <!-- MOVING PHOTO BELT (same style as the company website).
-         Sits behind every screen; main.js fills it with images/belt-01.webp … -->
+         Sits behind every screen; main.js fills it with the photos in images/belt/ -->
     <div id="belt"><div id="belt-track"></div></div>
     <div id="belt-shade"></div>
 
@@ -116,6 +116,7 @@
         <p id="error-countdown"></p>
     </section>
 
+    <script>document.write('<script src="images/belt/photos.js?v=' + BUILD + '"><\/script>');</script>
     <script>document.write('<script src="main.js?v=' + BUILD + '"><\/script>');</script>
 </body>
 </html>

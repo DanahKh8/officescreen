@@ -1,0 +1,33 @@
+# Once a day, copies the sadu.vc home page hero photos into images/belt/
+# and pushes them if anything changed (GitHub Pages then updates the TV page).
+# Run it straight away from the repo's "Actions" tab > "Update belt photos" > "Run workflow".
+name: Update belt photos
+
+on:
+  schedule:
+    - cron: '0 3 * * *'   # every day at 03:00 UTC (06:00 Riyadh)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy hero photos from sadu.vc
+        run: bash scripts/update-belt-photos.sh
+
+      - name: Commit and push if the photos changed
+        run: |
+          git add -A images/belt
+          if git diff --cached --quiet; then
+            echo "Photos are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update belt photos from sadu.vc"
+          git push
